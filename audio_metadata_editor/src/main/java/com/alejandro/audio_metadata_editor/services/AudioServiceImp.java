@@ -264,5 +264,84 @@ public class AudioServiceImp implements AudioService {
         }
     }
 
-   
+    // Change the metadata of the audio file
+    @Override
+    public AudioMetadataResponseDTO changeMetadata(AudioMetadataRequestDTO updateMetadata, String extension, String uuid, boolean isLyrics, boolean isNewCoverArt)  {
+
+        Path tempFile = null;
+        try {
+            Optional<File> fileOptional = audioRepository.findFileByUuid(uuid);
+            File file = fileOptional.orElseThrow();
+
+            tempFile = Files.createTempFile("audio_", extension);
+
+            Files.copy(file.toPath(), tempFile, StandardCopyOption.REPLACE_EXISTING);
+            AudioFile audioFile = AudioFileIO.read(tempFile.toFile());
+            Tag tag = audioFile.getTag();
+
+            // Set the new metadata
+            tag.setField(FieldKey.TITLE, updateMetadata.getTitle());
+            tag.setField(FieldKey.ARTIST, updateMetadata.getArtist());
+            tag.setField(FieldKey.ALBUM, updateMetadata.getAlbum());
+            tag.setField(FieldKey.YEAR, updateMetadata.getYear());
+            tag.setField(FieldKey.GENRE, updateMetadata.getGenre());
+            tag.setField(FieldKey.TRACK, updateMetadata.getTrackNumber());
+
+            // Set the new lyrics only if the user wants to change them
+            String newLyrics = updateMetadata.getLyrics();
+            if (isLyrics && newLyrics != null && !newLyrics.trim().isEmpty()) {
+                tag.setField(FieldKey.LYRICS, updateMetadata.getLyrics());
+            }
+
+            // Set the new cover art only if the user wants to change them
+            String urlCoverArt = null;
+            if (isNewCoverArt) {
+                Optional<File> imageFileOptional = imageRepository.findImageByUuid(uuid + "new_image");
+
+                if( imageFileOptional.isPresent() ) {
+                    File imageFile = imageFileOptional.get();
+                    Artwork artwork = Artwork.createArtworkFromFile(imageFile);
+                    tag.setField(artwork);
+                    logger.info("the new cover art was set successfully");
+
+                    urlCoverArt = imageFile.getPath().replace("\\", "/");
+                } else {
+                    logger.error("the new cover art was not found");
+                }
+            }
+
+            audioFile.commit(); // save the changes
+            audioRepository.overwriteOriginalFile(tempFile, file);
+
+            // Extract the new Metadata
+            AudioMetadataResponseDTO audioMetadataResponseDTO = new AudioMetadataResponseDTO();
+
+            audioMetadataResponseDTO.setTitle(tag.getFirst(FieldKey.TITLE));
+            audioMetadataResponseDTO.setArtist(tag.getFirst(FieldKey.ARTIST));
+            audioMetadataResponseDTO.setAlbum(tag.getFirst(FieldKey.ALBUM));
+            audioMetadataResponseDTO.setYear(tag.getFirst(FieldKey.YEAR));
+            audioMetadataResponseDTO.setGenre(tag.getFirst(FieldKey.GENRE));
+            audioMetadataResponseDTO.setTrackNumber(tag.getFirst(FieldKey.TRACK));
+            audioMetadataResponseDTO.setLyrics(tag.getFirst(FieldKey.LYRICS));
+            audioMetadataResponseDTO.setExtension(extension);
+            audioMetadataResponseDTO.setCoverArt(urlCoverArt);
+
+            printFieldsAndValues(tag);
+
+            return audioMetadataResponseDTO;
+        } catch (IOException e) {
+            throw new AudioProcessingException("I/O error while processing file", e);
+        } catch (CannotReadException | TagException | InvalidAudioFrameException e) {
+            throw new AudioProcessingException("Audio file is corrupt or format not supported", e);
+        } catch (NoSuchElementException e) {
+            throw new AudioProcessingException("The file was not found", e);
+        } catch (Exception e) {
+            throw new AudioProcessingException("Unexpected error while processing metadata", e);
+        } finally {
+            cleanUp(tempFile);
+        }
+    }
+
+
+
 }

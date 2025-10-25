@@ -342,6 +342,19 @@ public class AudioServiceImp implements AudioService {
         }
     }
 
+    @Override
+    public Resource downloadFile(String uuid) {
+        Optional<File> fileOptional = audioRepository.findFileByUuid(uuid);
+        File file = fileOptional.orElseThrow(() -> new FileNotFound("The file was not found in the storage"));
 
+        return new FileSystemResource(file);
+    }
+
+    @Override
+    public void deleteAllFilesByUuid(String uuid) {
+        audioRepository.deleteAudioByUuid(uuid);
+        imageRepository.deleteImageByUuid(uuid + "_image");
+        imageRepository.deleteImageByUuid(uuid + "new_image");
+    }
 
 }

@@ -51,6 +51,26 @@ public class ImageRepository {
         }
     }
 
+ // Search for the image file by uuid
+    public Optional<File> findImageByUuid(String uuid) {
+
+        File directory = new File(uploadDir);
+        if (!directory.exists() || !directory.isDirectory()) {
+            return Optional.empty();
+        }
+
+        // Supported extensions
+        String[] extensions = {".jpg", ".jpeg", ".png"};
+        for (String ext : extensions) {
+            File file = new File(directory, uuid + ext);
+            if (file.exists() && file.isFile()) {
+                return Optional.of(file);
+            }
+        }
+
+        return Optional.empty();
+    }
+
 
    
 

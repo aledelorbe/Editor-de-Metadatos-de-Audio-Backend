@@ -1,0 +1,57 @@
+package com.alejandro.audio_metadata_editor.repositories;
+
+import com.alejandro.audio_metadata_editor.utils.exceptions.AudioProcessingException;
+import com.alejandro.audio_metadata_editor.utils.exceptions.FileSaveException;
+import org.jaudiotagger.tag.Tag;
+import org.jaudiotagger.tag.datatype.Artwork;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Repository;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.util.Optional;
+
+
+@Repository
+public class ImageRepository {
+
+    @Value("${file.upload-dir}")
+    private String uploadDir;
+
+    private final Logger logger = LoggerFactory.getLogger(this.getClass());
+
+    // To the unit tests
+    public void setUploadDir(String uploadDir) {
+        this.uploadDir = uploadDir;
+    }
+
+
+
+    // To save the new cover art
+    public void saveNewCoverArt(MultipartFile file, String uuid) {
+        try {
+            String originalFileName = file.getOriginalFilename();
+            String format = ".jpg"; // Default format
+
+            if (originalFileName != null && originalFileName.contains(".")) {
+                format = originalFileName.substring(originalFileName.lastIndexOf("."));
+            }
+            Path filePath = Paths.get(uploadDir + uuid + "new_image" + format);
+            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new FileSaveException("Error the file was not saved", e);
+        }
+    }
+
+
+   
+
+}

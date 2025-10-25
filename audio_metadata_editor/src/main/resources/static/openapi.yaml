@@ -1,0 +1,205 @@
+openapi: 3.0.3
+info:
+  title: Audio Metadata Editor API
+  version: v1.0.0
+  description: >
+    You can use this API to extract and modify the metadata of an audio file.
+  contact:
+    name: Alejandro Granados
+    email: alejandro.magb@gmail.com
+    url: https://github.com/aledelorbe
+
+servers:
+  - url: http://localhost:5000
+    description: Local server
+
+tags:
+  - name: Audios
+    description: Endpoints related to audio file operations and metadata.
+
+paths:
+  /api/audios/extract-metadata:
+    post:
+      tags:
+        - Audios
+      summary: Extract metadata from the audio file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Metadata extracted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AudioMetadataResponseDTO'
+        "400":
+          description: No file uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessageDTO'
+
+  /api/audios/upload-cover-art:
+    post:
+      tags:
+        - Audios
+      summary: Upload a new cover art for an audio file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                uuid:
+                  type: string
+      responses:
+        "200":
+          description: Cover art uploaded successfully
+        "400":
+          description: No file uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessageDTO'
+
+  /api/audios/change-metadata:
+    post:
+      tags:
+        - Audios
+      summary: Change metadata of an audio file
+      parameters:
+        - name: extension
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: uuid
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: isNewLyrics
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: isNewCoverArt
+          in: query
+          required: false
+          schema:
+            type: boolean
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AudioMetadataRequestDTO'
+      responses:
+        "200":
+          description: Metadata changed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/audios/download-file:
+    get:
+      tags:
+        - Audios
+      summary: Download an audio file
+      parameters:
+        - name: artist
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: title
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: extension
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: uuid
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Audio file download
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+
+components:
+  schemas:
+    AudioMetadataRequestDTO:
+      type: object
+      properties:
+        title:
+          type: string
+        artist:
+          type: string
+        album:
+          type: string
+        genre:
+          type: string
+        year:
+          type: string
+        lyrics:
+          type: string
+
+    AudioMetadataResponseDTO:
+      type: object
+      properties:
+        artist:
+          type: string
+        title:
+          type: string
+        trackNumber:
+          type: string
+        album:
+          type: string
+        year:
+          type: string
+        genre:
+          type: string
+        lyrics:
+          type: string
+        uuid:
+          type: string
+        extension:
+          type: string
+        coverArt:
+          type: string
+
+    ErrorMessageDTO:
+      type: object
+      properties:
+        message:
+          type: string
+        error:
+          type: string
+        status:
+          type: integer
+        dateTime:
+          type: string
+          format: date-time

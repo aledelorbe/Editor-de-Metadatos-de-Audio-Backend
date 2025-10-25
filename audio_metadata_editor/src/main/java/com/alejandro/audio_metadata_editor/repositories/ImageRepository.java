@@ -34,24 +34,7 @@ public class ImageRepository {
     }
 
 
-
-    // To save the new cover art
-    public void saveNewCoverArt(MultipartFile file, String uuid) {
-        try {
-            String originalFileName = file.getOriginalFilename();
-            String format = ".jpg"; // Default format
-
-            if (originalFileName != null && originalFileName.contains(".")) {
-                format = originalFileName.substring(originalFileName.lastIndexOf("."));
-            }
-            Path filePath = Paths.get(uploadDir + uuid + "new_image" + format);
-            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new FileSaveException("Error the file was not saved", e);
-        }
-    }
-
- // Search for the image file by uuid
+    // Search for the image file by uuid
     public Optional<File> findImageByUuid(String uuid) {
 
         File directory = new File(uploadDir);
@@ -71,7 +54,64 @@ public class ImageRepository {
         return Optional.empty();
     }
 
+    // To save the new cover art
+    public void saveNewCoverArt(MultipartFile file, String uuid) {
+        try {
+            String originalFileName = file.getOriginalFilename();
+            String format = ".jpg"; // Default format
 
-   
+            if (originalFileName != null && originalFileName.contains(".")) {
+                format = originalFileName.substring(originalFileName.lastIndexOf("."));
+            }
+            Path filePath = Paths.get(uploadDir + uuid + "new_image" + format);
+            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new FileSaveException("Error the file was not saved", e);
+        }
+    }
+
+    public String saveCoverArt(Tag tag, String uuid) {
+
+        // Get the covert art
+        Artwork artwork = tag.getFirstArtwork();
+
+        if (artwork != null) {
+            try {
+                // Get the bytes of the image
+                byte[] imageData = artwork.getBinaryData();
+
+                // save the image
+                String format = artwork.getMimeType().split("/")[1];
+                String url = uploadDir + uuid + "_image." + format;
+                FileOutputStream fos = new FileOutputStream(url);
+                fos.write(imageData);
+                fos.close();
+
+                logger.info("Cover art extracted successfully.");
+                return url;
+            } catch (IOException e) {
+                throw new AudioProcessingException("I/O error while processing file", e);
+            }
+        } else {
+            logger.warn("The cover art was not found");
+            return null;
+        }
+    }
+
+    public void deleteImageByUuid(String uuid) {
+        File directory = new File(uploadDir);
+
+        // Supported extensions
+        String[] extensions = {".jpg", ".jpeg", ".png"};
+
+        for (String ext : extensions) {
+            File file = new File(directory, uuid + ext);
+            if (file.exists() && file.isFile()) {
+                if (file.delete()) {
+                    logger.info("Deleted: {}", file.getName());
+                }
+            }
+        }
+    }
 
 }

@@ -80,6 +80,7 @@ El manejo de excepciones se implementa con clases personalizadas que permiten ca
 
 - Actualmente, los archivos de audio así como las imágenes del álbum se almacenan en el disco local; se planea que en la versión de producción estos archivos se almacenen en el servicio S3 de Amazon.
 - Dockerizar.
+- Implmentar rate limiting
 - Despliegue en AWS.
 
 ## Demo
